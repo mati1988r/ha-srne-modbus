@@ -1,0 +1,169 @@
+=======================================================================
+          SCHEMAT POŁĄCZEŃ / WIRING DIAGRAM
+          ESPHome SRNE Inverter Modbus Integration
+=======================================================================
+
+┌─────────────────────────────────────────────────────────────────────┐
+│                        PODSTAWOWE POŁĄCZENIE                          │
+│                        BASIC CONNECTION                               │
+└─────────────────────────────────────────────────────────────────────┘
+
+     ESP32                   RS485 Module              SRNE Inverter
+  ┌──────────┐             ┌──────────────┐          ┌──────────────┐
+  │          │             │              │          │              │
+  │  GPIO17  ├────────────►│  DI (TX)     │          │              │
+  │   (TX)   │             │              │          │              │
+  │          │             │              │          │              │
+  │  GPIO16  │◄────────────┤  RO (RX)     │          │              │
+  │   (RX)   │             │              │          │              │
+  │          │             │              │          │              │
+  │  GPIO4   ├────────────►│  DE/RE       │          │              │
+  │ (DIR CTL)│             │ (Direction)  │          │              │
+  │          │             │              │          │              │
+  │   GND    ├────────────►│  GND         ├─────────►│  GND (B-)    │
+  │          │             │              │          │              │
+  │   3.3V   ├────────────►│  VCC         │          │              │
+  │          │             │              │          │              │
+  │          │             │   A+ (485+)  ├─────────►│  A+ (485+)   │
+  │          │             │              │          │              │
+  │          │             │   B- (485-)  ├─────────►│  B- (485-)   │
+  │          │             │              │          │              │
+  └──────────┘             └──────────────┘          └──────────────┘
+
+┌─────────────────────────────────────────────────────────────────────┐
+│                   RJ45 PINOUT (Typical SRNE)                         │
+└─────────────────────────────────────────────────────────────────────┘
+
+       RJ45 Connector View (from cable side)
+       ┌──────────────────────┐
+       │  8  7  6  5  4  3  2  1 │
+       └──────────────────────┘
+
+       Pin 1: NC (Not Connected)
+       Pin 2: NC (Not Connected)
+       Pin 3: GND
+       Pin 4: A+ (485+)  ────┐
+       Pin 5: B- (485-)  ────┤──► Connect to RS485 Module
+       Pin 6: NC             │
+       Pin 7: NC             │
+       Pin 8: NC             │
+                             │
+       ⚠️  VERIFY WITH YOUR INVERTER MANUAL!
+
+┌─────────────────────────────────────────────────────────────────────┐
+│                   ZASILANIE / POWER SUPPLY                           │
+└─────────────────────────────────────────────────────────────────────┘
+
+   Option 1: External 5V Power Supply (RECOMMENDED)
+   ┌────────────┐
+   │  5V Power  │
+   │   Supply   ├──►[AMS1117 3.3V]───► ESP32 (3.3V)
+   │            │
+   └────────────┘
+
+   Option 2: USB Power
+   ┌────────────┐
+   │ USB Cable  ├────────────────────► ESP32 USB Port
+   └────────────┘
+
+┌─────────────────────────────────────────────────────────────────────┐
+│              RS485 MODULE VARIANTS                                   │
+└─────────────────────────────────────────────────────────────────────┘
+
+1. Manual Direction Control (MAX485):
+   - Connect DE and RE together
+   - Connect to GPIO4 on ESP32
+   - Requires flow_control_pin in ESPHome config
+
+2. Auto Direction Control:
+   - No DE/RE connection needed
+   - Remove flow_control_pin from config
+   - Example modules: XY-017, HW-0519
+
+┌─────────────────────────────────────────────────────────────────────┐
+│                   POZIOMY NAPIĘCIA / VOLTAGE LEVELS                  │
+└─────────────────────────────────────────────────────────────────────┘
+
+   ESP32: 3.3V Logic
+   ├─► Use 3.3V compatible RS485 module, OR
+   └─► Use level shifter between ESP32 and 5V RS485 module
+
+   ⚠️  IMPORTANT: Do NOT connect 5V directly to ESP32 GPIO pins!
+
+┌─────────────────────────────────────────────────────────────────────┐
+│                  TERMINAL BLOCK CONNECTION                           │
+│              (if your inverter uses terminal block)                  │
+└─────────────────────────────────────────────────────────────────────┘
+
+   Inverter Terminal Block:
+   ┌────────────────────┐
+   │  485+  485-  GND   │
+   └───┬────┬─────┬────┘
+       │    │     │
+       │    │     └──────► RS485 Module GND
+       │    └────────────► RS485 Module B-
+       └─────────────────► RS485 Module A+
+
+┌─────────────────────────────────────────────────────────────────────┐
+│                   SPRAWDZENIE POŁĄCZENIA                             │
+│                   CONNECTION VERIFICATION                            │
+└─────────────────────────────────────────────────────────────────────┘
+
+1. ✓ Check polarity: A+ to A+, B- to B-
+2. ✓ Check GND connection
+3. ✓ Verify voltage levels (3.3V for ESP32)
+4. ✓ Check UART pins (TX→DI, RX→RO)
+5. ✓ Test with multimeter if possible
+
+⚠️  BEFORE CONNECTING:
+   - Power OFF the inverter
+   - Double-check all connections
+   - Verify polarity
+   - Check for shorts
+
+┌─────────────────────────────────────────────────────────────────────┐
+│                   TYPICAL ISSUES / ROZWIĄZYWANIE                     │
+└─────────────────────────────────────────────────────────────────────┘
+
+Problem: No Communication
+Solution 1: Swap A+ and B- wires
+Solution 2: Check baud rate (usually 9600)
+Solution 3: Verify Modbus address (usually 1)
+
+Problem: Garbled Data
+Solution: Add termination resistor (120Ω between A+ and B-)
+
+Problem: ESP32 Restarting
+Solution: Use separate power supply with 500mA+ capacity
+
+=======================================================================
+                    BEZPIECZEŃSTWO / SAFETY
+=======================================================================
+
+⚠️  OSTRZEŻENIA / WARNINGS:
+
+1. Zawsze odłączaj zasilanie przed podłączaniem przewodów
+   Always disconnect power before connecting wires
+
+2. Nie podłączaj 5V do pinów GPIO ESP32
+   Do not connect 5V to ESP32 GPIO pins
+
+3. Sprawdź dokumentację swojego modelu falownika
+   Check your inverter model documentation
+
+4. Używaj odpowiednich przekrojów przewodów
+   Use appropriate wire gauge
+
+5. Zabezpiecz połączenia przed wilgocią
+   Protect connections from moisture
+
+=======================================================================
+                WIĘCEJ INFORMACJI / MORE INFO
+=======================================================================
+
+README.md - Pełna dokumentacja / Full documentation
+srne-inverter.yaml - Konfiguracja ESPHome / ESPHome config
+secrets.yaml.example - Przykład secrets / Secrets template
+
+Support: https://github.com/yourusername/ha-srne-modbus/issues
+=======================================================================
