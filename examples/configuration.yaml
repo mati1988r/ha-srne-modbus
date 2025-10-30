@@ -1,0 +1,590 @@
+# Home Assistant Configuration Example for SRNE Modbus Integration
+# Copy and adapt sections to your configuration.yaml
+
+# =============================================================================
+# MODBUS CONFIGURATION
+# =============================================================================
+
+modbus:
+  # -----------------------------------------------------------------------------
+  # Option 1: Serial/USB RS485 Connection (Most Common)
+  # -----------------------------------------------------------------------------
+  - name: srne_inverter
+    type: serial
+    port: /dev/ttyUSB0              # Adjust to your serial port
+    baudrate: 9600                  # Common values: 9600, 19200, 115200
+    bytesize: 8
+    parity: N                       # N = None, E = Even, O = Odd
+    stopbits: 1
+    timeout: 3
+    close_comm_on_error: true
+    retry_on_empty: true
+
+  # -----------------------------------------------------------------------------
+  # Option 2: Ethernet/TCP Modbus Connection
+  # -----------------------------------------------------------------------------
+  # - name: srne_inverter
+  #   type: tcp
+  #   host: 192.168.1.100           # IP address of your RS485-to-Ethernet gateway
+  #   port: 502                      # Standard Modbus TCP port
+  #   timeout: 3
+  #   close_comm_on_error: true
+  #   retry_on_empty: true
+
+# =============================================================================
+# SENSOR CONFIGURATION
+# =============================================================================
+
+sensor:
+  - platform: modbus
+    scan_interval: 10               # Update interval in seconds
+    sensors:
+
+      # -----------------------------------------------------------------------
+      # PV (Solar Panel) Sensors
+      # -----------------------------------------------------------------------
+
+      - name: "SRNE PV1 Voltage"
+        unique_id: srne_pv1_voltage
+        slave: 1
+        address: 6                  # 0x0006
+        input_type: holding
+        data_type: uint16
+        unit_of_measurement: "V"
+        scale: 0.1
+        precision: 1
+        device_class: voltage
+        state_class: measurement
+
+      - name: "SRNE PV1 Current"
+        unique_id: srne_pv1_current
+        slave: 1
+        address: 7                  # 0x0007
+        input_type: holding
+        data_type: uint16
+        unit_of_measurement: "A"
+        scale: 0.1
+        precision: 2
+        device_class: current
+        state_class: measurement
+
+      - name: "SRNE PV1 Power"
+        unique_id: srne_pv1_power
+        slave: 1
+        address: 8                  # 0x0008
+        input_type: holding
+        data_type: uint16
+        unit_of_measurement: "W"
+        device_class: power
+        state_class: measurement
+
+      # If you have dual MPPT inverter, add PV2 sensors:
+      # - name: "SRNE PV2 Voltage"
+      #   unique_id: srne_pv2_voltage
+      #   slave: 1
+      #   address: 9                # 0x0009
+      #   input_type: holding
+      #   data_type: uint16
+      #   unit_of_measurement: "V"
+      #   scale: 0.1
+      #   precision: 1
+      #   device_class: voltage
+      #   state_class: measurement
+
+      # -----------------------------------------------------------------------
+      # Battery Sensors
+      # -----------------------------------------------------------------------
+
+      - name: "SRNE Battery Voltage"
+        unique_id: srne_battery_voltage
+        slave: 1
+        address: 257                # 0x0101
+        input_type: holding
+        data_type: uint16
+        unit_of_measurement: "V"
+        scale: 0.1
+        precision: 2
+        device_class: voltage
+        state_class: measurement
+
+      - name: "SRNE Battery Current"
+        unique_id: srne_battery_current
+        slave: 1
+        address: 258                # 0x0102
+        input_type: holding
+        data_type: int16            # Signed: positive = charging, negative = discharging
+        unit_of_measurement: "A"
+        scale: 0.1
+        precision: 2
+        device_class: current
+        state_class: measurement
+
+      - name: "SRNE Battery Power"
+        unique_id: srne_battery_power
+        slave: 1
+        address: 259                # 0x0103
+        input_type: holding
+        data_type: int16            # Signed: positive = charging, negative = discharging
+        unit_of_measurement: "W"
+        device_class: power
+        state_class: measurement
+
+      - name: "SRNE Battery SOC"
+        unique_id: srne_battery_soc
+        slave: 1
+        address: 256                # 0x0100
+        input_type: holding
+        data_type: uint16
+        unit_of_measurement: "%"
+        device_class: battery
+        state_class: measurement
+
+      - name: "SRNE Battery Temperature"
+        unique_id: srne_battery_temperature
+        slave: 1
+        address: 260                # 0x0104
+        input_type: holding
+        data_type: int16
+        unit_of_measurement: "°C"
+        scale: 0.1
+        precision: 1
+        device_class: temperature
+        state_class: measurement
+
+      # -----------------------------------------------------------------------
+      # Grid/AC Input Sensors
+      # -----------------------------------------------------------------------
+
+      - name: "SRNE Grid Voltage"
+        unique_id: srne_grid_voltage
+        slave: 1
+        address: 521                # 0x0209
+        input_type: holding
+        data_type: uint16
+        unit_of_measurement: "V"
+        scale: 0.1
+        precision: 1
+        device_class: voltage
+        state_class: measurement
+
+      - name: "SRNE Grid Current"
+        unique_id: srne_grid_current
+        slave: 1
+        address: 522                # 0x020A
+        input_type: holding
+        data_type: uint16
+        unit_of_measurement: "A"
+        scale: 0.1
+        precision: 2
+        device_class: current
+        state_class: measurement
+
+      - name: "SRNE Grid Power"
+        unique_id: srne_grid_power
+        slave: 1
+        address: 523                # 0x020B
+        input_type: holding
+        data_type: uint16
+        unit_of_measurement: "W"
+        device_class: power
+        state_class: measurement
+
+      - name: "SRNE Grid Frequency"
+        unique_id: srne_grid_frequency
+        slave: 1
+        address: 524                # 0x020C
+        input_type: holding
+        data_type: uint16
+        unit_of_measurement: "Hz"
+        scale: 0.01
+        precision: 2
+        device_class: frequency
+        state_class: measurement
+
+      # -----------------------------------------------------------------------
+      # Load/Output Sensors
+      # -----------------------------------------------------------------------
+
+      - name: "SRNE Load Voltage"
+        unique_id: srne_load_voltage
+        slave: 1
+        address: 528                # 0x0210
+        input_type: holding
+        data_type: uint16
+        unit_of_measurement: "V"
+        scale: 0.1
+        precision: 1
+        device_class: voltage
+        state_class: measurement
+
+      - name: "SRNE Load Current"
+        unique_id: srne_load_current
+        slave: 1
+        address: 529                # 0x0211
+        input_type: holding
+        data_type: uint16
+        unit_of_measurement: "A"
+        scale: 0.1
+        precision: 2
+        device_class: current
+        state_class: measurement
+
+      - name: "SRNE Load Power"
+        unique_id: srne_load_power
+        slave: 1
+        address: 530                # 0x0212
+        input_type: holding
+        data_type: uint16
+        unit_of_measurement: "W"
+        device_class: power
+        state_class: measurement
+
+      - name: "SRNE Load Frequency"
+        unique_id: srne_load_frequency
+        slave: 1
+        address: 531                # 0x0213
+        input_type: holding
+        data_type: uint16
+        unit_of_measurement: "Hz"
+        scale: 0.01
+        precision: 2
+        device_class: frequency
+        state_class: measurement
+
+      - name: "SRNE Load Percentage"
+        unique_id: srne_load_percentage
+        slave: 1
+        address: 534                # 0x0216
+        input_type: holding
+        data_type: uint16
+        unit_of_measurement: "%"
+        state_class: measurement
+
+      # -----------------------------------------------------------------------
+      # Energy Statistics
+      # -----------------------------------------------------------------------
+
+      - name: "SRNE Today PV Generation"
+        unique_id: srne_today_pv_generation
+        slave: 1
+        address: 536                # 0x0218
+        input_type: holding
+        data_type: uint16
+        unit_of_measurement: "kWh"
+        scale: 0.1
+        precision: 1
+        device_class: energy
+        state_class: total_increasing
+
+      - name: "SRNE Today Load Consumption"
+        unique_id: srne_today_load_consumption
+        slave: 1
+        address: 537                # 0x0219
+        input_type: holding
+        data_type: uint16
+        unit_of_measurement: "kWh"
+        scale: 0.1
+        precision: 1
+        device_class: energy
+        state_class: total_increasing
+
+      - name: "SRNE Total PV Generation"
+        unique_id: srne_total_pv_generation
+        slave: 1
+        address: 538                # 0x021A (reads 2 registers for uint32)
+        input_type: holding
+        data_type: uint32
+        unit_of_measurement: "kWh"
+        device_class: energy
+        state_class: total_increasing
+
+      - name: "SRNE Total Load Consumption"
+        unique_id: srne_total_load_consumption
+        slave: 1
+        address: 540                # 0x021C (reads 2 registers for uint32)
+        input_type: holding
+        data_type: uint32
+        unit_of_measurement: "kWh"
+        device_class: energy
+        state_class: total_increasing
+
+      - name: "SRNE Today Battery Charge"
+        unique_id: srne_today_battery_charge
+        slave: 1
+        address: 542                # 0x021E
+        input_type: holding
+        data_type: uint16
+        unit_of_measurement: "kWh"
+        scale: 0.1
+        precision: 1
+        device_class: energy
+        state_class: total_increasing
+
+      - name: "SRNE Today Battery Discharge"
+        unique_id: srne_today_battery_discharge
+        slave: 1
+        address: 543                # 0x021F
+        input_type: holding
+        data_type: uint16
+        unit_of_measurement: "kWh"
+        scale: 0.1
+        precision: 1
+        device_class: energy
+        state_class: total_increasing
+
+      - name: "SRNE Today Grid Import"
+        unique_id: srne_today_grid_import
+        slave: 1
+        address: 548                # 0x0224
+        input_type: holding
+        data_type: uint16
+        unit_of_measurement: "kWh"
+        scale: 0.1
+        precision: 1
+        device_class: energy
+        state_class: total_increasing
+
+      - name: "SRNE Today Grid Export"
+        unique_id: srne_today_grid_export
+        slave: 1
+        address: 549                # 0x0225
+        input_type: holding
+        data_type: uint16
+        unit_of_measurement: "kWh"
+        scale: 0.1
+        precision: 1
+        device_class: energy
+        state_class: total_increasing
+
+      # -----------------------------------------------------------------------
+      # System Status Sensors
+      # -----------------------------------------------------------------------
+
+      - name: "SRNE Working Mode"
+        unique_id: srne_working_mode
+        slave: 1
+        address: 768                # 0x0300
+        input_type: holding
+        data_type: uint16
+
+      - name: "SRNE Fault Code"
+        unique_id: srne_fault_code
+        slave: 1
+        address: 769                # 0x0301
+        input_type: holding
+        data_type: uint16
+
+      - name: "SRNE Warning Code"
+        unique_id: srne_warning_code
+        slave: 1
+        address: 771                # 0x0303
+        input_type: holding
+        data_type: uint16
+
+      - name: "SRNE Inverter Temperature"
+        unique_id: srne_inverter_temperature
+        slave: 1
+        address: 772                # 0x0304
+        input_type: holding
+        data_type: int16
+        unit_of_measurement: "°C"
+        scale: 0.1
+        precision: 1
+        device_class: temperature
+        state_class: measurement
+
+      - name: "SRNE DC/DC Temperature"
+        unique_id: srne_dcdc_temperature
+        slave: 1
+        address: 773                # 0x0305
+        input_type: holding
+        data_type: int16
+        unit_of_measurement: "°C"
+        scale: 0.1
+        precision: 1
+        device_class: temperature
+        state_class: measurement
+
+# =============================================================================
+# TEMPLATE SENSORS (Calculated Values)
+# =============================================================================
+
+template:
+  - sensor:
+      # Working Mode as readable text
+      - name: "SRNE Working Mode Text"
+        unique_id: srne_working_mode_text
+        state: >
+          {% set mode = states('sensor.srne_working_mode') | int(0) %}
+          {% set modes = {
+            0: 'Standby',
+            1: 'Battery Mode',
+            2: 'Line Mode',
+            3: 'PV Mode',
+            4: 'Hybrid Mode',
+            5: 'Charge Mode',
+            6: 'Fault Mode'
+          } %}
+          {{ modes.get(mode, 'Unknown') }}
+
+      # Battery charge/discharge status
+      - name: "SRNE Battery Status"
+        unique_id: srne_battery_status
+        state: >
+          {% set current = states('sensor.srne_battery_current') | float(0) %}
+          {% if current > 0.5 %}
+            Charging
+          {% elif current < -0.5 %}
+            Discharging
+          {% else %}
+            Idle
+          {% endif %}
+        icon: >
+          {% set current = states('sensor.srne_battery_current') | float(0) %}
+          {% if current > 0.5 %}
+            mdi:battery-charging
+          {% elif current < -0.5 %}
+            mdi:battery-arrow-down
+          {% else %}
+            mdi:battery
+          {% endif %}
+
+      # Total house consumption (Load + Battery charge from grid)
+      - name: "SRNE Total Consumption"
+        unique_id: srne_total_consumption
+        unit_of_measurement: "W"
+        device_class: power
+        state_class: measurement
+        state: >
+          {% set load = states('sensor.srne_load_power') | float(0) %}
+          {% set batt_power = states('sensor.srne_battery_power') | float(0) %}
+          {% if batt_power > 0 %}
+            {{ load + batt_power }}
+          {% else %}
+            {{ load }}
+          {% endif %}
+
+      # Solar self-consumption percentage
+      - name: "SRNE Solar Self Consumption"
+        unique_id: srne_solar_self_consumption
+        unit_of_measurement: "%"
+        state: >
+          {% set pv = states('sensor.srne_pv1_power') | float(0) %}
+          {% set load = states('sensor.srne_load_power') | float(0) %}
+          {% if pv > 0 %}
+            {{ ((load / pv) * 100) | round(1) }}
+          {% else %}
+            0
+          {% endif %}
+
+# =============================================================================
+# BINARY SENSORS
+# =============================================================================
+
+binary_sensor:
+  - platform: template
+    sensors:
+      srne_fault:
+        friendly_name: "SRNE Fault"
+        device_class: problem
+        value_template: >
+          {{ states('sensor.srne_fault_code') | int(0) > 0 }}
+
+      srne_grid_available:
+        friendly_name: "SRNE Grid Available"
+        device_class: connectivity
+        value_template: >
+          {{ states('sensor.srne_grid_voltage') | float(0) > 100 }}
+
+      srne_pv_producing:
+        friendly_name: "SRNE PV Producing"
+        device_class: power
+        value_template: >
+          {{ states('sensor.srne_pv1_power') | float(0) > 10 }}
+
+# =============================================================================
+# AUTOMATION EXAMPLES
+# =============================================================================
+
+automation:
+  # Send notification when battery is low
+  - id: srne_battery_low_alert
+    alias: "SRNE Battery Low Alert"
+    trigger:
+      - platform: numeric_state
+        entity_id: sensor.srne_battery_soc
+        below: 20
+    action:
+      - service: notify.mobile_app
+        data:
+          title: "Battery Low"
+          message: "Inverter battery is at {{ states('sensor.srne_battery_soc') }}%"
+
+  # Send notification on fault
+  - id: srne_fault_alert
+    alias: "SRNE Fault Alert"
+    trigger:
+      - platform: state
+        entity_id: binary_sensor.srne_fault
+        to: 'on'
+    action:
+      - service: notify.mobile_app
+        data:
+          title: "Inverter Fault"
+          message: "Fault code: {{ states('sensor.srne_fault_code') }}"
+          data:
+            priority: high
+
+  # Daily energy report
+  - id: srne_daily_energy_report
+    alias: "SRNE Daily Energy Report"
+    trigger:
+      - platform: time
+        at: "23:55:00"
+    action:
+      - service: notify.mobile_app
+        data:
+          title: "Daily Energy Report"
+          message: >
+            PV: {{ states('sensor.srne_today_pv_generation') }} kWh
+            Load: {{ states('sensor.srne_today_load_consumption') }} kWh
+            Grid Import: {{ states('sensor.srne_today_grid_import') }} kWh
+            Grid Export: {{ states('sensor.srne_today_grid_export') }} kWh
+
+# =============================================================================
+# ENERGY DASHBOARD CONFIGURATION
+# =============================================================================
+# After adding this configuration, go to:
+# Settings → Dashboards → Energy
+#
+# Configure:
+# - Solar Production: sensor.srne_today_pv_generation
+# - Grid Import: sensor.srne_today_grid_import
+# - Grid Export: sensor.srne_today_grid_export
+# - Battery Storage:
+#   - Energy going in: sensor.srne_today_battery_charge
+#   - Energy coming out: sensor.srne_today_battery_discharge
+
+# =============================================================================
+# LOGGING (for debugging)
+# =============================================================================
+
+logger:
+  default: info
+  logs:
+    homeassistant.components.modbus: debug
+    pymodbus: debug
+    # Uncomment for detailed modbus communication logs:
+    # pymodbus.client: debug
+    # pymodbus.framer: debug
+
+# =============================================================================
+# RECORDER (optional - customize what to record)
+# =============================================================================
+
+recorder:
+  exclude:
+    entities:
+      # Don't record fault codes if they're always 0
+      - sensor.srne_fault_code
+      - sensor.srne_warning_code
